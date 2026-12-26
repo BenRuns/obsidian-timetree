@@ -429,6 +429,10 @@ class TimeTreeSettingTab extends PluginSettingTab {
     const s = plugin.settings;
     el.empty();
 
+    el.createEl("p", {
+      text: "Unofficial: not made or supported by TimeTree. It uses the same private API as their website, so it could stop working if they change it.",
+      cls: "setting-item-description",
+    });
     const signedIn = !!plugin.client.session;
     new Setting(el)
       .setName("Account")

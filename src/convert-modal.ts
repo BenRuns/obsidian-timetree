@@ -62,6 +62,10 @@ export class ConvertModal extends Modal {
   private render(message: string) {
     const el = this.contentEl;
     el.empty();
+    el.createEl("p", {
+      text: "This edits your real TimeTree calendar. On a shared calendar, it changes the entries for everyone.",
+      cls: "mod-warning",
+    });
     const all: string[] = Intl.supportedValuesOf("timeZone");
     const found = zonesIn(this.sources.flatMap((s) => s.events)).filter((z) => isTimeZone(z.zone));
     const counts = new Map(found.map((z) => [z.zone, z.count]));
@@ -210,7 +214,7 @@ export class ConvertModal extends Modal {
 
     if (this.changes.length) {
       el.createEl("p", {
-        text: "Untick anything that should stay as it is, like flights or calls with people back there. Nothing changes until you press a button below. On a shared calendar, this changes the entries for everyone.",
+        text: "Untick anything that should stay as it is, like flights or calls with people back there. Nothing changes until you press a button below.",
       });
     }
 
