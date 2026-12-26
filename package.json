@@ -1,18 +1,22 @@
 {
   "name": "obsidian-timetree",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "TimeTree integration for Obsidian",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "typecheck": "tsc --noEmit --skipLibCheck",
     "build": "npm run typecheck && node esbuild.config.mjs production",
-    "test": "esbuild src/core.ts src/convert.ts --bundle --format=cjs --platform=node --outdir=.test --out-extension:.js=.cjs --log-level=warning && node --test tests/"
+    "test": "esbuild src/core.ts src/convert.ts --bundle --format=cjs --platform=node --outdir=.test --out-extension:.js=.cjs --log-level=warning && node --test tests/*.test.mjs",
+    "lint": "biome check src tests",
+    "lint:obsidian": "eslint . --max-warnings=0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@types/node": "^20.0.0",
-    "builtin-modules": "^3.3.0",
     "esbuild": "^0.20.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.4.2",
     "obsidian": "^1.4.0",
     "typescript": "^5.0.0"
   }

@@ -16,11 +16,21 @@ Your password is sent only to TimeTree and never saved. The login session is kep
 
 ```bash
 npm install
-npm test
-npm run build
+npm run dev            # watch build → main.js
+npm run build          # type-check + production build
+npm test               # sync and timezone logic, against a fake TimeTree server
+npm run lint           # Biome
+npm run lint:obsidian  # Obsidian's plugin guidelines, as its automated review checks them
 ```
 
-Link `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/obsidian-timetree/`, then turn the plugin off and on after each build.
+Link `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/obsidian-timetree/`, then turn the plugin off and on after each build.
+
+### Releasing
+
+1. Update the version in `manifest.json`, `package.json` and `versions.json`, and add it to `CHANGELOG.md`.
+2. Merge that to `main`, then push a tag with the same number and no `v`: `git tag 1.4.4 && git push origin 1.4.4`.
+
+GitHub then builds and tests it and publishes a release with the three files.
 
 ## Credits
 

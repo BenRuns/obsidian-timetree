@@ -1,0 +1,17 @@
+.timetree-list {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.timetree-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 4px 0;
+}
+
+.timetree-select-all {
+  align-items: center;
+  font-weight: 600;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
