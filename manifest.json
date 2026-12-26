@@ -1,0 +1,10 @@
+{
+  "id": "obsidian-timetree",
+  "name": "TimeTree",
+  "version": "1.4.3",
+  "minAppVersion": "1.8.7",
+  "description": "Show your TimeTree events in your daily notes, and fix entries made in another timezone.",
+  "author": "Ben Patterson",
+  "authorUrl": "",
+  "isDesktopOnly": true
+}
