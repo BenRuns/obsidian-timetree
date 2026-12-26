@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+- Settings show up in Obsidian's settings search (Obsidian 1.13 and later).
+- The README lists what the plugin connects to, sends and stores.
+- Clears the warnings from Obsidian's plugin review.
+
 ## 1.5.0
 
 - First public version. Unofficial: not made or supported by TimeTree.
