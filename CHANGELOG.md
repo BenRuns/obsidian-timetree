@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0-beta.1
+
+- Test version that also runs on phones and tablets.
+
 ## 1.5.1
 
 - Settings show up in Obsidian's settings search (Obsidian 1.13 and later).

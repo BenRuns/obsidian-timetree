@@ -66,7 +66,7 @@ export class ConvertModal extends Modal {
       text: "This edits your real TimeTree calendar. On a shared calendar, it changes the entries for everyone.",
       cls: "mod-warning",
     });
-    const all: string[] = Intl.supportedValuesOf("timeZone");
+    const all: string[] = Intl.supportedValuesOf?.("timeZone") ?? [];
     const found = zonesIn(this.sources.flatMap((s) => s.events)).filter((z) => isTimeZone(z.zone));
     const counts = new Map(found.map((z) => [z.zone, z.count]));
 

@@ -1,6 +1,6 @@
 {
   "name": "obsidian-timetree",
-  "version": "1.5.1",
+  "version": "1.6.0-beta.1",
   "license": "MIT",
   "description": "TimeTree integration for Obsidian",
   "main": "main.js",

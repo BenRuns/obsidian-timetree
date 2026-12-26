@@ -186,3 +186,27 @@ test("a failed page throws, and an expired session (HTTP 400, -493) clears itsel
   await assert.rejects(expired.calendars(), SessionError);
   assert.equal(saved, null);
 });
+
+test("signs in when the device hides the cookie and sends it itself", async () => {
+  const sent = [];
+  let kept = true;
+  const http = async (req) => {
+    sent.push(req);
+    const ok = req.url.includes("signin") || kept;
+    return { status: ok ? 200 : 401, headers: {}, text: '{"calendars":[]}' };
+  };
+  let saved = null;
+  const c = new TimeTreeClient(http, null, (s) => {
+    saved = s;
+  });
+  await c.login("a@b.c", "pw");
+  assert.ok(saved);
+  assert.deepEqual(await c.calendars(), []);
+  assert.ok(sent.every((r) => !("Cookie" in r.headers)));
+  assert.match(JSON.parse(sent[0].body).uuid, /^[0-9a-f]{32}$/);
+
+  kept = false;
+  const lost = new TimeTreeClient(http, null, () => {});
+  await assert.rejects(lost.login("a@b.c", "pw"), /did not keep/);
+  assert.equal(lost.session, null);
+});
