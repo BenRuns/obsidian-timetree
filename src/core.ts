@@ -50,6 +50,17 @@ const HEADERS = { "Content-Type": "application/json", "X-Timetreea": "web/2.1.0/
 const SESSION_REJECTED = -493;
 const CSRF_REJECTED = -1;
 const MAX_PAGES = 200;
+/** Stands in for the session on phones that keep the cookie to themselves and send it for us. */
+const DEVICE_SESSION = "kept-by-device";
+
+const cookie = (session: string | null): Record<string, string> =>
+  session && session !== DEVICE_SESSION ? { Cookie: `_session_id=${session}` } : {};
+
+// Not crypto.randomUUID(): it can be missing in phone web views.
+const randomId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
 
 function sessionFrom(headers: HttpResult["headers"]): string | null {
   for (const [name, value] of Object.entries(headers)) {
@@ -88,14 +99,16 @@ export class TimeTreeClient {
       url: `${BASE}/auth/email/signin`,
       method: "PUT",
       headers: { ...HEADERS },
-      body: JSON.stringify({ uid: email, password, uuid: crypto.randomUUID().replace(/-/g, "") }),
+      body: JSON.stringify({ uid: email, password, uuid: randomId() }),
     });
     if (res.status < 200 || res.status >= 300) {
       throw new Error(`sign-in was rejected (HTTP ${res.status}). Check your email and password.`);
     }
     const session = sessionFrom(res.headers);
-    if (!session) throw new Error("signed in, but TimeTree returned no session cookie.");
-    this.setSession(session);
+    if (session) return this.setSession(session);
+    if (!(await this.isSignedIn(DEVICE_SESSION)))
+      throw new Error("signed in, but this device did not keep the TimeTree login.");
+    this.setSession(DEVICE_SESSION);
   }
 
   private get<T>(path: string): Promise<T> {
@@ -111,7 +124,7 @@ export class TimeTreeClient {
       method,
       headers: {
         ...HEADERS,
-        Cookie: `_session_id=${this.session}`,
+        ...cookie(this.session),
         ...token,
       },
       ...(payload !== undefined && { body: JSON.stringify(payload) }),
@@ -145,7 +158,7 @@ export class TimeTreeClient {
       // Not "/": that redirects, which can lose the cookie and yield a signed-out page.
       url: "https://timetreeapp.com/calendars",
       method: "GET",
-      headers: { Cookie: `_session_id=${this.session}` },
+      headers: cookie(this.session),
     });
     const renewed = sessionFrom(res.headers);
     if (renewed && renewed !== this.session) {
@@ -164,7 +177,7 @@ export class TimeTreeClient {
     const res = await this.http({
       url: `${BASE}/calendars?since=0`,
       method: "GET",
-      headers: { ...HEADERS, Cookie: `_session_id=${session}` },
+      headers: { ...HEADERS, ...cookie(session) },
     });
     return res.status === 200;
   }

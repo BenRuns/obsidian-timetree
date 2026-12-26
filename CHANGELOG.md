@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- Works on phones and tablets. Sign in once on each device.
+
 ## 1.5.1
 
 - Settings show up in Obsidian's settings search (Obsidian 1.13 and later).

@@ -51,3 +51,5 @@ jobs:
             manifest.json
             styles.css
           generate_release_notes: true
+          # 1.6.0-beta.1 and the like: for testing, not offered as the latest version.
+          prerelease: ${{ contains(github.ref_name, '-') }}
