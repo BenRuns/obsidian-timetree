@@ -1,7 +1,7 @@
 {
   "id": "timetree-sync",
   "name": "TimeTree Sync",
-  "version": "1.6.0-beta.1",
+  "version": "1.6.0",
   "minAppVersion": "1.8.7",
   "description": "Unofficial. Show your TimeTree events in your daily notes, and fix entries made in another timezone.",
   "author": "Ben Patterson",

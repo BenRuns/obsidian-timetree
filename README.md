@@ -21,7 +21,7 @@ Shows your TimeTree events in your Obsidian daily notes, and fixes entries that 
 
 ## Install
 
-Needs Obsidian 1.8.7 or later. Phone support is new: sign in once on each device.
+Needs Obsidian 1.8.7 or later, on a computer, phone or tablet. Sign in once on each device.
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/BenRuns/obsidian-timetree/releases/latest).
 2. Put them in `<vault>/.obsidian/plugins/timetree-sync/`.

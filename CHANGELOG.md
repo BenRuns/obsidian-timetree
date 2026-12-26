@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.6.0-beta.1
+## 1.6.0
 
-- Test version that also runs on phones and tablets.
+- Works on phones and tablets. Sign in once on each device.
 
 ## 1.5.1
 
