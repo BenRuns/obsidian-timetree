@@ -10,7 +10,14 @@ Shows your TimeTree events in your Obsidian daily notes, and fixes entries that 
 - **Change timezone, keep date and time:** for entries made in another timezone. Filter by timezone, dates, created date, calendar or title, preview the changes, then convert one or many. This edits your real TimeTree calendar, for everyone who shares it.
 - **Undo last timezone change:** puts entries back from the backup saved before each run, unless they were edited since.
 
-Your password is sent only to TimeTree and never saved. The login session is kept in Obsidian's local storage on your device, not in the vault. Backups of converted entries are saved in the plugin's folder in the vault.
+## Network use and your data
+
+- **Account:** you need a TimeTree account. The plugin itself is free.
+- **What it connects to:** only `timetreeapp.com`, over HTTPS. No other service, no analytics or telemetry, and no ads.
+- **When:** when you sign in, sync, or load, change or undo timezones. It syncs by itself only if you set **Sync every (minutes)**, which is off by default.
+- **What it sends:** your email and password when you sign in, then the login session TimeTree gives back. Changing or undoing a timezone also sends the new start, end, timezone and repeat dates of the entries you picked. Your notes are never sent.
+- **What it downloads:** your calendars and their events, including events other people added to calendars you share.
+- **What it stores:** your password is never saved. The login session is kept in Obsidian's local storage on your device, not in the vault. Event titles, times, places and links are written to your daily notes. Before a timezone change, full copies of the entries are saved in the plugin's `backups` folder in your vault. If you sync your vault, those notes and backups sync with it.
 
 ## Install
 

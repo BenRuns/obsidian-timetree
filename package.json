@@ -1,6 +1,6 @@
 {
   "name": "obsidian-timetree",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "license": "MIT",
   "description": "TimeTree integration for Obsidian",
   "main": "main.js",
@@ -19,6 +19,6 @@
     "eslint": "^9.39.5",
     "eslint-plugin-obsidianmd": "^0.4.2",
     "obsidian": "^1.4.0",
-    "typescript": "^5.0.0"
+    "typescript": "^6.0.3"
   }
 }

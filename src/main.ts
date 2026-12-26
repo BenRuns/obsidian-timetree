@@ -7,7 +7,9 @@ import {
   Plugin,
   PluginSettingTab,
   requestUrl,
+  requireApiVersion,
   Setting,
+  type SettingDefinitionItem,
   TFile,
 } from "obsidian";
 import { type ApplyResult, applyChanges, type Change } from "./convert";
@@ -81,6 +83,7 @@ export default class TimeTreePlugin extends Plugin {
   /** True while TimeTree is being edited, even if the window was closed. */
   private editing = false;
   private timer: number | null = null;
+  private settingTab: TimeTreeSettingTab;
 
   async onload() {
     const saved = ((await this.loadData()) ?? {}) as Record<string, unknown>;
@@ -113,7 +116,8 @@ export default class TimeTreePlugin extends Plugin {
       name: "Undo last timezone change",
       callback: () => void this.openUndo(),
     });
-    this.addSettingTab(new TimeTreeSettingTab(this.app, this));
+    this.settingTab = new TimeTreeSettingTab(this.app, this);
+    this.addSettingTab(this.settingTab);
 
     this.app.workspace.onLayoutReady(() => {
       // Fill in a daily note created after a sync; wait so its template is applied first.
@@ -210,7 +214,11 @@ export default class TimeTreePlugin extends Plugin {
   // ── Timezone change (the only thing that edits TimeTree) ──
 
   async fetchAll(): Promise<{ calendar: TTCalendar; events: TTEvent[] }[]> {
+    const names = () => this.calendars.map((c) => `${c.id} ${c.name}`).join("\n");
+    const before = names();
     this.calendars = await this.client.calendars();
+    // Only when the list changed, so a background sync does not interrupt typing in settings.
+    if (names() !== before) this.settingTab.refresh();
     const sources: { calendar: TTCalendar; events: TTEvent[] }[] = [];
     for (const calendar of this.calendars) {
       if (this.settings.skippedCalendars.includes(calendar.id)) continue;
@@ -412,6 +420,19 @@ class LoginModal extends Modal {
   }
 }
 
+interface SettingRow {
+  name: string;
+  desc?: string;
+  render: (setting: Setting) => void;
+}
+
+const NOTICE =
+  "Not made or supported by TimeTree. It uses the same private API as their website, so it could stop working if they change it.";
+
+/**
+ * One list of rows, shown two ways: Obsidian 1.13+ asks for getSettingDefinitions(), which
+ * also puts them in its settings search; older versions call display().
+ */
 class TimeTreeSettingTab extends PluginSettingTab {
   constructor(
     app: App,
@@ -420,54 +441,60 @@ class TimeTreeSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  display() {
-    this.render();
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      ...this.rows(),
+      {
+        type: "group",
+        heading: "Calendars",
+        visible: () => this.plugin.calendars.length > 0,
+        items: this.calendarRows(),
+      },
+    ];
   }
 
-  private render() {
-    const { containerEl: el, plugin } = this;
-    const s = plugin.settings;
+  display() {
+    this.renderRows();
+  }
+
+  private renderRows() {
+    const { containerEl: el } = this;
     el.empty();
+    const add = (row: SettingRow) => {
+      const setting = new Setting(el).setName(row.name);
+      if (row.desc) setting.setDesc(row.desc);
+      row.render(setting);
+    };
+    this.rows().forEach(add);
+    const calendars = this.calendarRows();
+    if (calendars.length) new Setting(el).setName("Calendars").setHeading();
+    calendars.forEach(add);
+  }
 
-    el.createEl("p", {
-      text: "Unofficial: not made or supported by TimeTree. It uses the same private API as their website, so it could stop working if they change it.",
-      cls: "setting-item-description",
-    });
-    const signedIn = !!plugin.client.session;
-    new Setting(el)
-      .setName("Account")
-      .setDesc(signedIn ? "Signed in on this device." : "Not signed in.")
-      .addButton((b) =>
-        b.setButtonText(signedIn ? "Sign out" : "Sign in").onClick(() => {
-          if (!signedIn) return plugin.openLogin(() => this.render());
-          plugin.client.signOut();
-          this.render();
-        }),
-      )
-      .addButton((b) =>
-        b.setButtonText("Sync now").onClick(async () => {
-          await plugin.sync(true);
-          this.render();
-        }),
-      );
+  /** Redraw after signing in or out, or syncing. */
+  refresh() {
+    if (requireApiVersion("1.13.0")) this.update();
+    else if (this.containerEl.isShown()) this.renderRows();
+  }
 
-    new Setting(el)
-      .setName("Change timezone")
-      .setDesc(
-        "For entries made in another timezone: keep the date and time, change the timezone. Shows a preview first.",
-      )
-      .addButton((b) => b.setButtonText("Open").onClick(() => plugin.openConvert()));
-
+  private rows(): SettingRow[] {
+    const { plugin } = this;
+    const s = plugin.settings;
+    // Worked out when drawn: Obsidian may ask for the rows long before they are shown.
+    const account = () => {
+      const synced = s.lastSync ? ` Last synced ${new Date(s.lastSync).toLocaleString()}.` : "";
+      return (plugin.client.session ? "Signed in on this device." : "Not signed in.") + synced;
+    };
     const number = (
       name: string,
       desc: string,
       key: "daysBack" | "daysAhead" | "syncMinutes",
       max: number,
-    ) =>
-      new Setting(el)
-        .setName(name)
-        .setDesc(desc)
-        .addText((t) => {
+    ): SettingRow => ({
+      name,
+      desc,
+      render: (setting) => {
+        setting.addText((t) => {
           t.inputEl.type = "number";
           t.setValue(String(s[key])).onChange(async (v) => {
             const n = Number(v);
@@ -477,45 +504,87 @@ class TimeTreeSettingTab extends PluginSettingTab {
             if (key === "syncMinutes") plugin.schedule();
           });
         });
-    number("Days back", "How many past days to keep updated.", "daysBack", 365);
-    number("Days ahead", "How many upcoming days to sync.", "daysAhead", 365);
-    number(
-      "Sync every (minutes)",
-      "0 turns automatic sync off. The minimum is 15.",
-      "syncMinutes",
-      1440,
-    );
+      },
+    });
+    return [
+      { name: "Unofficial", desc: NOTICE, render: () => {} },
+      {
+        name: "Account",
+        desc: account(),
+        render: (setting) => {
+          const signedIn = !!plugin.client.session;
+          setting
+            .setDesc(account())
+            .addButton((b) =>
+              b.setButtonText(signedIn ? "Sign out" : "Sign in").onClick(() => {
+                if (!signedIn) return plugin.openLogin(() => this.refresh());
+                plugin.client.signOut();
+                this.refresh();
+              }),
+            )
+            .addButton((b) =>
+              b.setButtonText("Sync now").onClick(async () => {
+                await plugin.sync(true);
+                this.refresh();
+              }),
+            );
+        },
+      },
+      {
+        name: "Change timezone",
+        desc: "For entries made in another timezone: keep the date and time, change the timezone. Shows a preview first.",
+        render: (setting) => {
+          setting.addButton((b) => b.setButtonText("Open").onClick(() => plugin.openConvert()));
+        },
+      },
+      number("Days back", "How many past days to keep updated.", "daysBack", 365),
+      number("Days ahead", "How many upcoming days to sync.", "daysAhead", 365),
+      number(
+        "Sync every (minutes)",
+        "0 turns automatic sync off. The minimum is 15.",
+        "syncMinutes",
+        1440,
+      ),
+      {
+        name: "Create missing daily notes",
+        desc: "Off: only daily notes that already exist are updated.",
+        render: (setting) => {
+          setting.addToggle((t) =>
+            t.setValue(s.createMissing).onChange(async (v) => {
+              s.createMissing = v;
+              await plugin.save();
+            }),
+          );
+        },
+      },
+      {
+        name: "Section heading",
+        render: (setting) => {
+          setting.addText((t) =>
+            t.setValue(s.heading).onChange(async (v) => {
+              s.heading = v.replace(/%%/g, "").trim();
+              await plugin.save();
+            }),
+          );
+        },
+      },
+    ];
+  }
 
-    new Setting(el)
-      .setName("Create missing daily notes")
-      .setDesc("Off: only daily notes that already exist are updated.")
-      .addToggle((t) =>
-        t.setValue(s.createMissing).onChange(async (v) => {
-          s.createMissing = v;
-          await plugin.save();
-        }),
-      );
-    new Setting(el).setName("Section heading").addText((t) =>
-      t.setValue(s.heading).onChange(async (v) => {
-        s.heading = v.replace(/%%/g, "").trim();
-        await plugin.save();
-      }),
-    );
-
-    if (plugin.calendars.length) new Setting(el).setName("Calendars").setHeading();
-    for (const cal of plugin.calendars) {
-      new Setting(el).setName(cal.name).addToggle((t) =>
-        t.setValue(!s.skippedCalendars.includes(cal.id)).onChange(async (on) => {
-          s.skippedCalendars = s.skippedCalendars.filter((id) => id !== cal.id);
-          if (!on) s.skippedCalendars.push(cal.id);
-          await plugin.save();
-        }),
-      );
-    }
-    if (s.lastSync)
-      el.createEl("p", {
-        text: `Last synced ${new Date(s.lastSync).toLocaleString()}`,
-        cls: "setting-item-description",
-      });
+  private calendarRows(): SettingRow[] {
+    const { plugin } = this;
+    const s = plugin.settings;
+    return plugin.calendars.map((cal) => ({
+      name: cal.name,
+      render: (setting) => {
+        setting.addToggle((t) =>
+          t.setValue(!s.skippedCalendars.includes(cal.id)).onChange(async (on) => {
+            s.skippedCalendars = s.skippedCalendars.filter((id) => id !== cal.id);
+            if (!on) s.skippedCalendars.push(cal.id);
+            await plugin.save();
+          }),
+        );
+      },
+    }));
   }
 }
